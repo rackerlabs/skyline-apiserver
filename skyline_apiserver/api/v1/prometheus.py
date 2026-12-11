@@ -22,7 +22,10 @@ from skyline_apiserver.api import deps
 from skyline_apiserver.config import CONF
 from skyline_apiserver.types import constants
 from skyline_apiserver.utils.httpclient import _http_request
-from skyline_apiserver.utils.roles import is_system_admin_or_reader
+from skyline_apiserver.utils.roles import (
+    assert_system_admin_or_reader,
+    is_system_admin_or_reader,
+)
 
 router = APIRouter()
 
@@ -99,6 +102,7 @@ def get_prometheus_query_range_response(
     responses={
         200: {"model": schemas.PrometheusQueryResponse},
         401: {"model": schemas.UnauthorizedMessage},
+        403: {"model": schemas.ForbiddenMessage},
         500: {"model": schemas.InternalServerErrorMessage},
     },
     response_model=schemas.PrometheusQueryResponse,
@@ -112,6 +116,11 @@ async def prometheus_query(
     timeout: str = Query(None, description="The timeout to filter."),
     profile: schemas.Profile = Depends(deps.get_profile_update_jwt),
 ) -> schemas.PrometheusQueryResponse:
+    assert_system_admin_or_reader(
+        profile=profile,
+        exception="Not allowed to query Prometheus.",
+    )
+
     kwargs = {}
     if query is not None:
         kwargs["query"] = query
@@ -144,6 +153,7 @@ async def prometheus_query(
     responses={
         200: {"model": schemas.PrometheusQueryRangeResponse},
         401: {"model": schemas.UnauthorizedMessage},
+        403: {"model": schemas.ForbiddenMessage},
         500: {"model": schemas.InternalServerErrorMessage},
     },
     response_model=schemas.PrometheusQueryRangeResponse,
@@ -159,6 +169,11 @@ async def prometheus_query_range(
     timeout: str = Query(None, description="The timeout to filter."),
     profile: schemas.Profile = Depends(deps.get_profile_update_jwt),
 ) -> schemas.PrometheusQueryRangeResponse:
+    assert_system_admin_or_reader(
+        profile=profile,
+        exception="Not allowed to query Prometheus.",
+    )
+
     kwargs = {}
     if query is not None:
         kwargs["query"] = query
